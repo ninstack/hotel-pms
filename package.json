@@ -1,0 +1,51 @@
+{
+  "name": "hms-front-desk",
+  "productName": "HMS Front Desk",
+  "version": "1.0.0",
+  "description": "Front Desk panel for the Hotel Management System — Windows desktop client",
+  "main": "electron/main.js",
+  "author": "Hotel Management System",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "dist:win": "electron-builder --win --x64",
+    "pack": "electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.hms.frontdesk",
+    "productName": "HMS Front Desk",
+    "files": [
+      "electron/**/*",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "HMS Front Desk"
+    }
+  },
+  "dependencies": {
+    "puppeteer": "^25.8.0"
+  }
+}
