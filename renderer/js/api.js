@@ -279,3 +279,38 @@ export async function resetDemoData() {
   reservations = clone(DEMO_RESERVATIONS);
   return { ok: true };
 }
+
+export async function updateHousekeeping(roomNumber, status) {
+  await sleep(40);
+  const room = rooms.find(r => r.number === roomNumber);
+  if (room) {
+    room.housekeeping = status;
+    return { ok: true, room: clone(room) };
+  }
+  return { ok: false };
+}
+
+export async function releaseRoom(roomNumber) {
+  await sleep(40);
+  const room = rooms.find(r => r.number === roomNumber);
+  if (room) {
+    room.occupancy = 'VACANT';
+    room.housekeeping = 'CLEAN';
+    room.guest = null;
+    room.outOfOrderReason = null;
+    return { ok: true, room: clone(room) };
+  }
+  return { ok: false };
+}
+
+export async function blockRoom(roomNumber, reason) {
+  await sleep(40);
+  const room = rooms.find(r => r.number === roomNumber);
+  if (room) {
+    room.occupancy = 'BLOCKED';
+    room.outOfOrderReason = reason;
+    return { ok: true, room: clone(room) };
+  }
+  return { ok: false };
+}
+

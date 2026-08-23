@@ -60,6 +60,14 @@ export const COUNTRIES = [
 export const PURPOSES = ['Tourism', 'Business', 'Conference', 'Family visit', 'Medical', 'Transit', 'Other'];
 export const OCCUPATIONS = ['Service', 'Business', 'Doctor', 'Engineer', 'Teacher', 'Student', 'Government', 'Retired', 'Other'];
 
+export const CURRENT_USER = {
+  id:       'usr_001',
+  name:     'Shoumik Ahmed',
+  initials: 'SA',
+  role:     'Front Desk Agent',
+};
+
+
 /* ---------------------------------------------------- rooms */
 
 const FIRST = ['Sumit', 'Rahman', 'Nusrat', 'Karim', 'Farhana', 'Imran', 'Ayesha', 'Tanvir', 'Sadia', 'Rakib',
@@ -120,7 +128,7 @@ function buildRooms() {
         occupancy = 'VACANT';
         housekeeping = 'INSPECTED';
       } else if (r === 17) {
-        occupancy = 'OUT_OF_ORDER';
+        occupancy = 'OUT_OF_SERVICE';
         housekeeping = 'DIRTY';
       } else if (r === 18) {
         occupancy = 'HOUSE_USE';
@@ -143,7 +151,7 @@ function buildRooms() {
         housekeeping,
         guest,
         flags,
-        outOfOrderReason: occupancy === 'OUT_OF_ORDER' ? 'AC compressor replacement' : null
+        outOfServiceReason: occupancy === 'OUT_OF_SERVICE' ? 'AC compressor replacement' : null
       });
       seq++;
     }
@@ -207,10 +215,13 @@ function buildReservations(rooms) {
 
     // Give in-house reservations a real room so the grid and list agree.
     const occupiedRooms = rooms.filter((r) => r.occupancy === 'OCCUPIED');
+    const vacantRooms = rooms.filter((r) => r.occupancy === 'VACANT');
     const assigned =
       row.status === 'In-House' && occupiedRooms.length
         ? [occupiedRooms[i % occupiedRooms.length].number]
-        : [];
+        : (row.checkIn === t && ['Confirmed', 'Confirmation Pending'].includes(row.status) && vacantRooms.length > 0)
+          ? [vacantRooms[i % vacantRooms.length].number]
+          : [];
 
     list.push({
       id: uid('res'),
@@ -265,4 +276,3 @@ function buildReservations(rooms) {
 export const DEMO_ROOMS = buildRooms();
 export const DEMO_RESERVATIONS = buildReservations(DEMO_ROOMS);
 
-export const CURRENT_USER = { name: 'Rakib Hasan', role: 'Front Desk', initials: 'RH' };
