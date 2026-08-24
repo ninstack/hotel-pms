@@ -163,6 +163,78 @@ export function multiSelect({ options, value = [], placeholder = 'All selected',
     return wrap;
 }
 
+export function searchableMultiSelect({ options, value = [], placeholder = 'Select...', maxCount, onchange }) {
+    const chosen = new Set(value);
+    const btn = el('button', { 
+        type: 'button', class: 'select', 
+        style: { textAlign: 'left', minHeight: '34px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } 
+    });
+    const panel = el('div', {
+        class: 'card',
+        style: {
+            position: 'absolute', zIndex: '20', top: '100%', left: '0', minWidth: '100%', marginTop: '4px', padding: '8px',
+            maxHeight: '260px', overflow: 'hidden', display: 'none', flexDirection: 'column',
+            boxShadow: 'var(--sh-3)'
+        }
+    });
+    const wrap = el('div', { style: { position: 'relative' } }, btn, panel);
+
+    const label = () => (chosen.size === 0 ? placeholder : [...chosen].join(', '));
+    
+    const searchInp = el('input', { type: 'text', class: 'input input--sm', placeholder: 'Search...', style: { marginBottom: '8px' } });
+    const listWrap = el('div', { style: { overflowY: 'auto', flex: '1', display: 'grid', gap: '2px' } });
+    panel.append(searchInp, listWrap);
+
+    const renderList = (query = '') => {
+        clear(listWrap);
+        const q = query.toLowerCase();
+        options.filter(o => {
+            const labelStr = typeof o === 'string' ? o : o.label;
+            return labelStr.toLowerCase().includes(q);
+        }).forEach(opt => {
+            const o = typeof opt === 'string' ? { value: opt, label: opt } : opt;
+            listWrap.append(
+                el('div', { style: { padding: '4px 6px' } },
+                    checkbox({
+                        label: o.label,
+                        checked: chosen.has(o.value),
+                        onchange: (on) => {
+                            if (on && maxCount && chosen.size >= maxCount) {
+                                toast(`Cannot select more than ${maxCount} rooms.`, 'err');
+                                renderList(searchInp.value);
+                                return;
+                            }
+                            on ? chosen.add(o.value) : chosen.delete(o.value);
+                            btn.textContent = label();
+                            onchange([...chosen]);
+                        }
+                    })
+                )
+            );
+        });
+    };
+
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (panel.style.display === 'none') {
+            panel.style.display = 'flex';
+            renderList('');
+            searchInp.value = '';
+            setTimeout(() => searchInp.focus(), 10);
+        } else {
+            panel.style.display = 'none';
+        }
+    });
+    document.addEventListener('click', () => { panel.style.display = 'none'; });
+    panel.addEventListener('click', (e) => e.stopPropagation());
+    searchInp.addEventListener('input', (e) => renderList(e.target.value));
+
+    btn.textContent = label();
+    
+    wrap.reset = () => { chosen.clear(); btn.textContent = label(); };
+    return wrap;
+}
+
 /* ---------------------------------------------------- buttons */
 
 export function button({ label, kind = 'neutral', iconName, onclick, type = 'button', size, disabled, title }) {

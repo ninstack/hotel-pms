@@ -612,6 +612,13 @@ button {
     color: var(--c-muted);
     font-variant-numeric: tabular-nums;
 }
+.table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.table td.actions-cell {
+  display: flex;
+  gap: var(--s-2);
+  align-items: center;
+  white-space: nowrap;
+}
 
 /* ---------------------------------------------------------- room grid */
 
@@ -894,9 +901,9 @@ button {
 }
 
 .chip[aria-pressed="true"] {
-    background: var(--c-primary);
-    color: #fff;
     border-color: var(--c-primary);
+    background: var(--c-primary-050);
+    color: var(--c-primary);
 }
 
 .chip__n {
@@ -1004,6 +1011,11 @@ button {
     accent-color: var(--c-primary);
 }
 
+.check input:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 2px;
+}
+
 .switchrow {
     display: flex;
     gap: var(--s-2);
@@ -1035,6 +1047,12 @@ button {
 .seg button[aria-pressed="true"] {
     background: var(--c-primary);
     color: #fff;
+}
+
+.seg button:focus-visible {
+    outline: none;
+    background: var(--c-primary-050);
+    box-shadow: inset 0 0 0 2px var(--c-primary);
 }
 
 /* ---------------------------------------------------------- table */
@@ -1118,41 +1136,47 @@ button {
 .status {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    justify-content: center;
+    padding: 3px 10px;
     font-size: var(--fs-xs);
     font-weight: 700;
+    border-radius: 19px;
+    white-space: nowrap;
+    border: 1px solid transparent;
 }
 
 .status::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: currentColor;
+    display: none;
 }
 
 .status--inhouse {
-    color: var(--c-success);
+    color: var(--c-success-600);
+    background: var(--c-success-050);
 }
 
 .status--confirmed {
-    color: var(--c-primary);
+    color: var(--c-primary-600);
+    background: var(--c-primary-050);
 }
 
 .status--pending {
     color: var(--c-warn);
+    background: var(--c-warn-050);
 }
 
 .status--cancelled {
     color: var(--c-muted);
+    background: var(--c-line);
 }
 
 .status--noshow {
-    color: var(--c-danger);
+    color: var(--c-danger-600);
+    background: var(--c-danger-050);
 }
 
 .status--departed {
     color: var(--c-muted);
+    background: var(--c-line);
 }
 
 .empty {
@@ -1194,6 +1218,7 @@ button {
     display: grid;
     gap: var(--s-3) var(--s-4);
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
 }
 
 .fgrid .span-2 {

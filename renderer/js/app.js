@@ -3,6 +3,7 @@ import { getReferenceData } from './api.js';
 import { createHomeView } from './views/home.js';
 import { createReservationsView } from './views/reservations.js';
 import { createRegistrationView } from './views/registration.js';
+import { createReservationFormView } from './views/reservation-form.js';
 
 function createPlaceholderView(title, subtitle) {
     return ({ navigate }) => {
@@ -80,9 +81,11 @@ export function navigate(hash) {
             mainTab.iconName = route ? route.iconName : 'grid';
         }
         switchTab('main');
-    } else if (path === '/registration') {
+    } else if (path === '/registration' || path === '/reservation-form') {
         let label = 'Check-in';
-        if (params.room) {
+        if (path === '/reservation-form') {
+            label = params.reservation ? 'Modify Reservation' : 'New Reservation';
+        } else if (params.room) {
             label = `Check-in (Room ${params.room})`;
         } else if (params.reservation) {
             label = `Check-in (Res)`;
@@ -93,13 +96,18 @@ export function navigate(hash) {
         }
 
         const tabId = `reg_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
-        const route = ROUTES.find((r) => r.path === path);
-        const view = route.factory({ navigate, params });
+        let view;
+        if (path === '/reservation-form') {
+            view = createReservationFormView({ navigate, params });
+        } else {
+            const route = ROUTES.find((r) => r.path === path);
+            view = route ? route.factory({ navigate, params }) : createRegistrationView({ navigate, params });
+        }
 
         const tab = {
             id: tabId,
             label,
-            iconName: 'user',
+            iconName: path === '/reservation-form' ? 'calendar' : 'user',
             path: raw,
             closable: true,
             view,
