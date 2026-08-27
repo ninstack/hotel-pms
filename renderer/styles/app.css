@@ -1287,6 +1287,26 @@ button {
     color: var(--c-primary);
 }
 
+.tag--custom {
+    background: var(--c-primary-050);
+    border: 1px dashed var(--c-primary);
+    border-radius: var(--r-pill);
+    padding: 5px 10px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--c-primary);
+    cursor: default;
+}
+
+.tag__remove:hover {
+    opacity: 1 !important;
+    color: var(--c-danger);
+}
+
+.custom-inclusion-row .input {
+    min-width: 0;
+}
+
 .advance {
     border: 1px solid rgba(4, 120, 87, .28);
     background: var(--c-success-050);

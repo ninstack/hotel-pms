@@ -57,7 +57,7 @@ export function createBookingFormView({ services, session, navigate, params, clo
 
   root.append(head, body);
 
-  let model = createBlankModel(session, { guestType: isCheckIn ? 'Walk-In' : 'Regular' });
+  let model = createBlankModel(session, { guestType: isCheckIn ? 'Walk-In' : 'Regular', isCheckIn });
   let errors = {};
   let availableRooms = [];
   let sourceReservation = null;
@@ -81,7 +81,7 @@ export function createBookingFormView({ services, session, navigate, params, clo
   }
 
   const STRUCTURAL = new Set(['country', 'guestType', 'travelAgency', 'rooms', 'packageId',
-    'paymentMethod', 'checkInDate', 'checkOutDate']);
+    'paymentMethod', 'checkInDate', 'checkOutDate', 'inclusions']);
 
   const onChange = (key) => {
     if (!key || STRUCTURAL.has(key)) paint();
@@ -264,6 +264,11 @@ export function createBookingFormView({ services, session, navigate, params, clo
     const primary = model.roomGroups.find((g) => g.roomTypeId) || model.roomGroups[0];
     const roomNumbers = model.roomGroups.flatMap((g) => g.roomNumbers);
 
+    /* A reservation has no folio. Any money collected now must be stored as
+       advance so it carries into check-in and gets applied to the folio. */
+    const combinedAdvance = model.advancePaisa + model.paymentNowPaisa;
+    const hasNewPayment = model.paymentNowPaisa > 0;
+
     const payload = {
       idempotencyKey,
       firstName: (model.fullName || '').split(' ')[0] || model.fullName,
@@ -286,8 +291,10 @@ export function createBookingFormView({ services, session, navigate, params, clo
       packageId: model.packageId, inclusions: model.inclusions,
       rackPaisa: primary.ratePaisa, discountPct: model.discountPct,
       offerPaisa: primary.ratePaisa,
-      advancePaisa: model.advancePaisa, advanceMethod: model.advanceMethod,
-      advanceRef: model.advanceRef, advanceDate: model.advanceDate,
+      advancePaisa: combinedAdvance,
+      advanceMethod: hasNewPayment ? model.paymentMethod : model.advanceMethod,
+      advanceRef: hasNewPayment ? (model.paymentRef || model.advanceRef) : model.advanceRef,
+      advanceDate: hasNewPayment ? todayISO() : model.advanceDate,
       source: model.source, remarks: model.remarks
     };
 

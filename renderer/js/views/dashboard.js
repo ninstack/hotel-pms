@@ -232,8 +232,29 @@ export function createDashboardView({ services, session, bus, navigate }) {
         const isDirty = room.housekeeping === HOUSEKEEPING.DIRTY;
 
         let fullStay = null;
+        let folioDetail = null;
+        let groupRoomNumbers = [];
         if (occupied && stay?.stayId) {
             try { fullStay = await services.data.stays.get(stay.stayId); } catch (e) { console.warn('Could not fetch full stay details', e); }
+
+            // Fetch real folio data for accurate billing
+            if (stay?.folioId || fullStay?.folioId) {
+                try {
+                    const fId = fullStay?.folioId || stay?.folioId;
+                    const result = await services.folio.getFolioDetail(fId);
+                    if (result?.ok) folioDetail = result.value;
+                } catch (e) { console.warn('Could not fetch folio detail', e); }
+            }
+
+            // Fetch all group member rooms when this is a group stay
+            if (fullStay?.groupId) {
+                try {
+                    const groupMembers = await services.data.stays.list({ groupId: fullStay.groupId });
+                    groupRoomNumbers = groupMembers
+                        .flatMap(m => m.roomNumbers || [])
+                        .filter(n => n !== room.number);
+                } catch (e) { console.warn('Could not fetch group members', e); }
+            }
         }
 
         const content = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '20px' } });
@@ -249,20 +270,20 @@ export function createDashboardView({ services, session, bus, navigate }) {
         ));
 
         if (occupied) {
-            const name = fullStay?.guest?.name || stay?.guestName || 'Staff';
-            const mobile = fullStay?.guest?.mobile || '—';
+            const name = fullStay?.guestName || stay?.guestName || 'Staff';
+            const mobile = fullStay?.mobile || '—';
             const paxVal = stay?.pax || 1;
             const pax = `${paxVal} Person${paxVal === 1 ? '' : 's'}`;
             const arrival = stay?.arrival;
             const departure = stay?.departure;
             const nights = nightsBetween(arrival, departure) || 1;
 
-            const otherRooms = fullStay?.roomNumbers ? fullStay.roomNumbers.filter(n => n !== room.number) : [];
-            const otherRoomsText = otherRooms.length > 0 ? otherRooms.join(', ') : 'None';
+            const otherRoomsText = groupRoomNumbers.length > 0 ? groupRoomNumbers.join(', ') : 'None';
 
-            const total = fullStay?.totalPaisa || (stay?.balancePaisa || 0);
-            const paid = fullStay?.advancePaisa || 0;
-            const balance = stay?.balancePaisa || 0;
+            // Use real folio summary for billing (charges/payments/balance)
+            const total = folioDetail?.summary?.chargesPaisa || 0;
+            const paid = folioDetail?.summary?.paymentsPaisa || 0;
+            const balance = folioDetail?.summary?.balancePaisa ?? (stay?.balancePaisa || 0);
 
             const remarks = fullStay?.remarks || 'No remarks';
             const inclusions = fullStay?.inclusions || [];

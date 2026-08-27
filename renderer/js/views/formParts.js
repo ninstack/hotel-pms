@@ -189,8 +189,65 @@ export function staySection({ model, session, errors, onChange, roomPicker }) {
 
   const parts = [grid];
   if (roomPicker) parts.push(sectionTitle('Rooms', errors.rooms || null, true), roomPicker);
-  parts.push(sectionTitle('Inclusions'),
-    tagPicker(session.reference.inclusions, model.inclusions || [], (v) => { model.inclusions = v; }));
+
+  /* Inclusions: predefined tag picker + custom "add inclusion" input.
+     Custom items appear as removable tags below the picker. */
+  const predefined = session.reference.inclusions;
+  const customItems = (model.inclusions || []).filter(inc => !predefined.includes(inc));
+
+  const inclusionHost = el('div', { class: 'inclusion-section' });
+
+  // Predefined tag picker
+  inclusionHost.append(
+    tagPicker(predefined, model.inclusions || [], (v) => { model.inclusions = v; onChange?.('inclusions'); })
+  );
+
+  // Custom inclusion input
+  const customInput = input({ placeholder: 'Add custom inclusion…', style: { flex: '1' } });
+  const addCustom = () => {
+    const name = customInput.value.trim();
+    if (!name) return;
+    // Deduplicate (case-insensitive)
+    if ((model.inclusions || []).some(inc => inc.toLowerCase() === name.toLowerCase())) {
+      customInput.value = '';
+      return;
+    }
+    model.inclusions = [...(model.inclusions || []), name];
+    customInput.value = '';
+    onChange?.('inclusions');
+  };
+  customInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } });
+
+  inclusionHost.append(
+    el('div', { class: 'custom-inclusion-row', style: { display: 'flex', gap: '8px', marginTop: '8px', alignItems: 'center' } },
+      customInput,
+      button({ label: 'Add', kind: 'ghost', iconName: 'plus', size: 'sm', onclick: addCustom })
+    )
+  );
+
+  // Show custom items as removable tags
+  if (customItems.length) {
+    inclusionHost.append(
+      el('div', { class: 'custom-tags', style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' } },
+        customItems.map(name =>
+          el('span', { class: 'tag tag--custom', style: { display: 'inline-flex', alignItems: 'center', gap: '4px' } },
+            el('span', { text: name }),
+            el('button', {
+              type: 'button', class: 'tag__remove', text: '×',
+              title: `Remove ${name}`,
+              style: { background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', lineHeight: '1', padding: '0 2px', color: 'inherit', opacity: '0.7' },
+              onclick: () => {
+                model.inclusions = (model.inclusions || []).filter(inc => inc !== name);
+                onChange?.('inclusions');
+              }
+            })
+          )
+        )
+      )
+    );
+  }
+
+  parts.push(sectionTitle('Inclusions'), inclusionHost);
 
   return card({ title: 'Stay Information', body: el('div', {}, parts) });
 }
@@ -220,12 +277,12 @@ export function paymentSection({ model, session, onChange }) {
     render(extra,
       model.paymentMethod && model.paymentMethod !== 'Cash' && model.paymentMethod !== 'Complimentary'
         ? field({
-            label: referenceLabel(), span: 2,
-            control: input({
-              value: model.paymentRef || '', placeholder: 'From the slip or app',
-              oninput: (e) => { model.paymentRef = e.target.value; }
-            })
+          label: referenceLabel(), span: 2,
+          control: input({
+            value: model.paymentRef || '', placeholder: 'From the slip or app',
+            oninput: (e) => { model.paymentRef = e.target.value; }
           })
+        })
         : null);
   };
 
@@ -275,7 +332,7 @@ export function paymentSection({ model, session, onChange }) {
       control: input({ value: (model.advancePaisa / 100).toFixed(2), readOnly: true })
     }),
     field({
-      label: 'Payment now',
+      label: 'Payment now', hint: model.isCheckIn ? '' : 'Added to advance on save',
       control: input({
         value: (model.paymentNowPaisa / 100).toFixed(2), inputMode: 'decimal',
         oninput: (e) => { model.paymentNowPaisa = toPaisa(e.target.value); onChange?.('paymentNowPaisa', { quiet: true }); },
@@ -311,14 +368,14 @@ export function paymentOverview({ model, quote }) {
       `Offer rate × ${quote.nights} night${quote.nights === 1 ? '' : 's'} × ${quote.roomCount} room${quote.roomCount === 1 ? '' : 's'}`,
       money(quote.lines.reduce((n, l) => n + l.roomTotalPaisa, 0))),
     quote.lines.some((l) => l.extraBedTotalPaisa) &&
-      summaryRow('Extra beds', money(quote.lines.reduce((n, l) => n + l.extraBedTotalPaisa, 0)), 'sumrow--muted'),
+    summaryRow('Extra beds', money(quote.lines.reduce((n, l) => n + l.extraBedTotalPaisa, 0)), 'sumrow--muted'),
     summaryRow('Sub-total', money(quote.netPaisa), 'sumrow--rule'),
     summaryRow(`Service charge ${quote.servicePct}%`, money(quote.servicePaisa), 'sumrow--muted'),
     summaryRow(`VAT ${quote.vatPct}% on net + service`, money(quote.vatPaisa), 'sumrow--muted'),
     quote.roundingPaisa !== 0 && summaryRow('Rounding to whole taka', money(quote.roundingPaisa), 'sumrow--muted'),
     summaryRow('Grand total', money(quote.grandTotalPaisa, { strong: true }), 'sumrow--rule sumrow--total'),
-    model.advancePaisa > 0 && summaryRow('Less advance paid', money(-model.advancePaisa), 'sumrow--paid'),
-    model.paymentNowPaisa > 0 && summaryRow(`Less payment now`, money(-model.paymentNowPaisa), 'sumrow--paid'),
+    model.advancePaisa > 0 && summaryRow('Advance Paid', money(-model.advancePaisa), 'sumrow--paid'),
+    model.paymentNowPaisa > 0 && summaryRow(`Payment Now`, money(-model.paymentNowPaisa), 'sumrow--paid'),
     summaryRow(balance >= 0 ? 'Balance due' : 'Refund owed',
       money(Math.abs(balance), { strong: true }), 'sumrow--rule sumrow--due'));
 
@@ -362,7 +419,7 @@ export function advanceCard({ model }) {
  * anything, and the rooms picked at check-in.
  */
 export function roomGroupTable({ model, session, availableRooms, errors, onChange,
-                                 nights = 1, allowAssign = true, readOnly = false }) {
+  nights = 1, allowAssign = true, readOnly = false }) {
   const extraBedRate = session.property.extraBedRatePaisa;
   const wrap = el('div', { class: 'roomtable' });
 
@@ -408,7 +465,7 @@ export function roomGroupTable({ model, session, availableRooms, errors, onChang
         }
       },
         [{ value: '', label: 'Select type…' },
-          ...session.reference.roomTypes.map((t) => ({ value: t.id, label: t.name }))],
+        ...session.reference.roomTypes.map((t) => ({ value: t.id, label: t.name }))],
         group.roomTypeId),
 
       input({
@@ -423,17 +480,17 @@ export function roomGroupTable({ model, session, availableRooms, errors, onChang
 
       allowAssign && !readOnly
         ? searchableMultiSelect({
-            options,
-            value: group.roomNumbers,
-            maxCount: group.qty,
-            placeholder: group.roomTypeId ? 'Select room(s)' : 'Choose a type first',
-            emptyText: 'No rooms free for this type',
-            onchange: (v) => { group.roomNumbers = v; onChange?.('roomsAssigned', { quiet: true }); }
-          })
+          options,
+          value: group.roomNumbers,
+          maxCount: group.qty,
+          placeholder: group.roomTypeId ? 'Select room(s)' : 'Choose a type first',
+          emptyText: 'No rooms free for this type',
+          onchange: (v) => { group.roomNumbers = v; onChange?.('roomsAssigned', { quiet: true }); }
+        })
         : el('div', { class: 'roomtable__ro' },
-            group.roomNumbers.length
-              ? group.roomNumbers.map((n) => el('span', { class: 'roomtag', text: n }))
-              : el('span', { class: 'muted-text', text: 'Assigned at check-in' })),
+          group.roomNumbers.length
+            ? group.roomNumbers.map((n) => el('span', { class: 'roomtag', text: n }))
+            : el('span', { class: 'muted-text', text: 'Assigned at check-in' })),
 
       input({
         inputMode: 'decimal', class: 'input is-right', disabled: readOnly,
@@ -456,8 +513,10 @@ export function roomGroupTable({ model, session, availableRooms, errors, onChang
       }, icon('trash', 15))));
 
     if (over) {
-      bodyEl.append(el('div', { class: 'roomtable__err',
-        text: `More rooms selected than the quantity of ${group.qty}. Raise the quantity or remove a room.` }));
+      bodyEl.append(el('div', {
+        class: 'roomtable__err',
+        text: `More rooms selected than the quantity of ${group.qty}. Raise the quantity or remove a room.`
+      }));
     }
   });
 
