@@ -307,9 +307,34 @@ export function createStayService({ data, bus, session, folioService }) {
     await data.folios.update(stay.folioId, { roomNumber: nextRooms[0] });
 
     const rateDelta = nextRate - stay.offerPaisa;
+    
+    // If the room was moved on a night that has already been posted (e.g. check-in day),
+    // we must post an adjustment so the current night reflects the new rate.
+    // (Night Audit ignores the arrival date, so the current night will never be corrected).
+    if (rateDelta !== 0 && businessDate === stay.arrival) {
+      const property = session.property;
+      const service = percentOf(rateDelta, property.servicePct);
+      const vat = percentOf(rateDelta + service, property.vatPct);
+      
+      const lines = [
+        posting(businessDate, POSTING_TYPE.ROOM, 'Room',
+          `Room rate adjustment (Moved ${fromRoom} → ${toRoom})`, rateDelta,
+          { category: 'Room Rent', chargeCodeId: 'ROOM_RENT', taxRateBp: property.vatPct * 100 })
+      ];
+      if (service) {
+        lines.push(posting(businessDate, POSTING_TYPE.SERVICE_CHARGE, 'Room',
+          `Service charge adjustment`, service, { category: 'Room Rent' }));
+      }
+      if (vat) {
+        lines.push(posting(businessDate, POSTING_TYPE.VAT, 'Room',
+          `VAT adjustment`, vat, { category: 'Room Rent', taxRateBp: property.vatPct * 100 }));
+      }
+      await data.folios.addPostings(stay.folioId, lines, `${idempotencyKey}:adjust`);
+    }
+
     await folioService.appendNote(stay.folioId,
       `Moved from room ${fromRoom} to ${toRoom}${typeChanged ? ` (${source.roomTypeName} → ${target.roomTypeName})` : ''}` +
-      `${rateDelta ? `, rate ${rateDelta > 0 ? 'increased' : 'reduced'} to ${formatMoney(nextRate)} from the next night` : ', rate unchanged'} - ${reason}`);
+      `${rateDelta ? `, rate ${rateDelta > 0 ? 'increased' : 'reduced'} to ${formatMoney(nextRate)}${businessDate === stay.arrival ? ' effective immediately' : ' from the next night'}` : ', rate unchanged'} - ${reason}`);
 
     bus.emit(EVENTS.STAY_MOVED, { stayId, fromRoom, toRoom });
     bus.emit(EVENTS.ROOM_CHANGED, { roomNumbers: [fromRoom, toRoom] });

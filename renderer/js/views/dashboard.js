@@ -75,7 +75,6 @@ export function createDashboardView({ services, session, bus, navigate }) {
 
         const filters = [
             { id: 'all', label: 'All', count: counts.all, code: null, codeStyle: null },
-            { id: 'arrivals', label: 'Arrivals', count: counts.arrivals, code: 'AR', codeStyle: { background: 'var(--c-state-ar-bg)', color: 'var(--c-state-ar-text)' } },
             { id: 'occupied', label: 'Occupied', count: counts.occupied, code: 'OC', codeStyle: { background: 'var(--c-state-oc-bg)', color: 'var(--c-state-oc-text)' } },
             { id: 'vacant_clean', label: 'Vacant Clean', count: counts.vacantClean, code: 'VC', codeStyle: { background: 'var(--c-state-vc-bg)', color: 'var(--c-state-vc-text)' } },
             { id: 'dirty', label: 'Dirty', count: counts.dirty, code: 'VD', codeStyle: { background: 'var(--c-state-vd-bg)', color: 'var(--c-state-vd-text)' } },
@@ -218,19 +217,30 @@ export function createDashboardView({ services, session, bus, navigate }) {
         return wrap;
     }
 
-    function unassignedTray(list) {
+    function arrivalsTray(list) {
         if (!list.length) return null;
+        const unassigned = list.filter(r => !r.roomNumbers?.length);
+        const iconType = unassigned.length ? 'warn' : 'info';
+        
         return el('div', { class: 'tray' },
             el('div', { class: 'tray__head' },
-                icon('warn', 15),
+                icon(iconType, 15),
                 el('span', { text: `${list.length} Arrival${list.length === 1 ? '' : 's'} Today` })),
             el('div', { class: 'tray__items' },
-                list.slice(0, 8).map((r) => el('button', {
-                    type: 'button', class: 'tray__item',
-                    onclick: () => navigate(`#/checkin?reservation=${r.id}`)
-                },
-                    el('strong', { text: r.reservationNo || r.id }),
-                    el('span', { text: `${r.firstName} ${r.lastName}` })))));
+                list.map((r) => {
+                    const isUnassigned = !r.roomNumbers?.length;
+                    const count = Math.max(r.roomCount || 1, r.roomNumbers?.length || 0);
+                    return el('button', {
+                        type: 'button', class: 'tray__item',
+                        onclick: () => navigate(`#/checkin?reservation=${r.id}`)
+                    },
+                        el('strong', { text: r.reservationNo || r.id }),
+                        el('span', { text: `${r.firstName} ${r.lastName}` }),
+                        isUnassigned 
+                            ? el('span', { class: 'tray__meta tray__meta--warn', text: `Unassigned (${count} room${count === 1 ? '' : 's'})` })
+                            : null
+                    );
+                })));
     }
 
     /* ---------------------------------------------------- drawer */
@@ -537,13 +547,13 @@ export function createDashboardView({ services, session, bus, navigate }) {
         if (state.loading) return render(body, emptyState('Loading...'));
         if (!state.grid) return render(body, emptyState('Could not load dashboard grid data.'));
 
-        const { rooms, stats, unassignedArrivals } = state.grid;
+        const { rooms, stats, arrivals } = state.grid;
         const gridEl = grid(rooms);
         const hasRooms = gridEl.children.length > 0;
 
         render(body,
             kpis(stats),
-            unassignedTray(unassignedArrivals),
+            arrivalsTray(arrivals),
             capsuleFilters(),
             hasRooms ? gridEl : emptyState('No rooms in this status', 'Clear the filter to see the whole property.')
         );

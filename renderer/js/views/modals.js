@@ -53,7 +53,7 @@ export async function openRoomMove({ services, session, stay, fromRoom, onDone }
 
     const typeChanged = target.roomTypeId !== stay.roomTypeId;
     const delta = target.rackPaisa - stay.offerPaisa;
-    const nights = Math.max(0, nightsBetween(todayISO(), stay.departure));
+    const nights = Math.max(0, nightsBetween(session.businessDate, stay.departure));
 
     render(info,
       typeChanged
@@ -75,7 +75,7 @@ export async function openRoomMove({ services, session, stay, fromRoom, onDone }
             name: 'rate-choice', value: keepRate ? 'keep' : 'adjust',
             options: [
               { value: 'keep', label: `Keep ${formatMoney(stay.offerPaisa)}`, hint: 'Guest is not charged more for the move' },
-              { value: 'adjust', label: `Charge ${formatMoney(target.rackPaisa)}`, hint: 'Applies from the next night; nights already posted are unchanged' }
+              { value: 'adjust', label: `Charge ${formatMoney(target.rackPaisa)}`, hint: session.businessDate === stay.arrival ? 'Applies immediately for tonight\'s charge' : 'Applies from the next night; nights already posted are unchanged' }
             ],
             onchange: (v) => { keepRate = v === 'keep'; }
           }))
@@ -93,7 +93,7 @@ export async function openRoomMove({ services, session, stay, fromRoom, onDone }
       defList([
         ['Current room', `${fromRoom} · ${typeName(stay.roomTypeId)}`],
         ['Current rate', `${formatMoney(stay.offerPaisa)} per night`],
-        ['Nights remaining', String(Math.max(0, nightsBetween(todayISO(), stay.departure)))],
+        ['Nights remaining', String(Math.max(0, nightsBetween(session.businessDate, stay.departure)))],
         ['Folio', 'Unchanged - charges follow the guest']
       ]),
       el('div', { class: 'fgrid' },

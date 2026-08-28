@@ -246,7 +246,7 @@ export function createDashboardService({ data }) {
             businessDate,
             rooms: decorated,
             stats,
-            unassignedArrivals: arrivalsToday.filter((r) => !r.roomNumbers?.length)
+            arrivals: arrivalsToday
         };
     }
 
