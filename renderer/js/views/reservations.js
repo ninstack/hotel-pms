@@ -21,8 +21,8 @@ export function createReservationsView({ services, session, bus, navigate }) {
   let sort = { key: 'checkIn', dir: 'asc' };
 
   const filters = {
-    q: '', checkIn: todayISO(),
-    statuses: [], sources: [], quick: 'pending'
+    q: '', checkIn: '',
+    statuses: [], sources: [], quick: 'arrivals'
   };
   const controls = {};
 
@@ -87,7 +87,7 @@ export function createReservationsView({ services, session, bus, navigate }) {
   function clearFilters() {
     Object.assign(filters, {
       q: '', checkIn: '',
-      statuses: [], sources: [], quick: 'pending'
+      statuses: [], sources: [], quick: 'arrivals'
     });
     buildFilters();
     load(true);

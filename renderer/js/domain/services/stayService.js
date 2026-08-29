@@ -334,7 +334,7 @@ export function createStayService({ data, bus, session, folioService }) {
 
     await folioService.appendNote(stay.folioId,
       `Moved from room ${fromRoom} to ${toRoom}${typeChanged ? ` (${source.roomTypeName} → ${target.roomTypeName})` : ''}` +
-      `${rateDelta ? `, rate ${rateDelta > 0 ? 'increased' : 'reduced'} to ${formatMoney(nextRate)}${businessDate === stay.arrival ? ' effective immediately' : ' from the next night'}` : ', rate unchanged'} - ${reason}`);
+      `${rateDelta ? `, rate ${rateDelta > 0 ? 'increased' : 'reduced'} to ${formatMoney(nextRate)}${businessDate === stay.arrival ? ' effective immediately' : ' effective tonight'}` : ', rate unchanged'} - ${reason}`);
 
     bus.emit(EVENTS.STAY_MOVED, { stayId, fromRoom, toRoom });
     bus.emit(EVENTS.ROOM_CHANGED, { roomNumbers: [fromRoom, toRoom] });
